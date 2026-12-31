@@ -1,0 +1,78 @@
+"""A small 2-h-h-2 SIREN (Sitzmann et al., 2020) that maps time to a point."""
+import numpy as np
+import torch
+from torch import nn
+
+
+def n_parameters(hidden: int) -> int:
+    return hidden**2 + 6 * hidden + 2
+
+
+def time_inputs(t: np.ndarray) -> torch.Tensor:
+    """(cos 2πt, sin 2πt), so that the curve is closed by construction."""
+    angle = 2 * np.pi * torch.as_tensor(t, dtype=torch.float32)
+    return torch.stack([torch.cos(angle), torch.sin(angle)], dim=1)
+
+
+class Siren(nn.Module):
+    def __init__(self, hidden: int = 8, omega0: float = 8.0):
+        super().__init__()
+        self.omega0 = omega0
+        self.first = nn.Linear(2, hidden)
+        self.second = nn.Linear(hidden, hidden)
+        self.out = nn.Linear(hidden, 2)
+        # Initialisation from the paper.
+        bound = np.sqrt(6 / hidden) / omega0
+        with torch.no_grad():
+            self.first.weight.uniform_(-1 / 2, 1 / 2)
+            self.second.weight.uniform_(-bound, bound)
+            self.out.weight.uniform_(-bound, bound)
+
+    def forward(self, x):
+        x = torch.sin(self.omega0 * self.first(x))
+        x = torch.sin(self.omega0 * self.second(x))
+        return self.out(x)
+
+
+def rmse(a: torch.Tensor, b: torch.Tensor) -> float:
+    return ((a - b) ** 2).sum(dim=1).mean().sqrt().item()
+
+
+def train(points, hidden=8, omega0=8.0, steps=4000, lr=1e-2, seed=0, n_snapshots=120):
+    """Fit the outline and record the curve at regular points during training.
+
+    Snapshots are spaced quadratically, because the curve changes fastest early on.
+    Returns a dict with snapshot_steps, snapshots (S, n, 2) and snapshot_rmse.
+    """
+    torch.manual_seed(seed)
+    n = len(points)
+    x = time_inputs(np.arange(n) / n)
+    y = torch.as_tensor(points, dtype=torch.float32)
+
+    model = Siren(hidden, omega0)
+    optim = torch.optim.Adam(model.parameters(), lr=lr)
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optim, steps, eta_min=lr / 100)
+
+    wanted = set(np.rint(np.linspace(0, 1, n_snapshots) ** 2 * steps).astype(int).tolist())
+    snap_steps, snaps, errors = [], [], []
+
+    for step in range(steps + 1):
+        if step in wanted:
+            with torch.no_grad():
+                pred = model(x)
+            snap_steps.append(step)
+            snaps.append(pred.numpy().copy())
+            errors.append(rmse(pred, y))
+        if step == steps:
+            break
+        optim.zero_grad()
+        loss = ((model(x) - y) ** 2).mean()
+        loss.backward()
+        optim.step()
+        schedule.step()
+
+    return {
+        "snapshot_steps": np.array(snap_steps),
+        "snapshots": np.array(snaps),
+        "snapshot_rmse": np.array(errors),
+    }
