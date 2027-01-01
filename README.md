@@ -89,3 +89,5 @@ Reading these:
   the length of a gap. A real broken outline would not give this.
 - omega0 and ridge strength are tuned per condition on generated shapes.
 - Three shapes are too few for a general claim. The 100-shape run is still to do.
+
+Results of the 100-shape run are in [FINDINGS.md](FINDINGS.md).
