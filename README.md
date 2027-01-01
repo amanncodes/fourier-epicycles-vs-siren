@@ -91,3 +91,13 @@ Reading these:
 - Three shapes are too few for a general claim. The 100-shape run is still to do.
 
 Results of the 100-shape run are in [FINDINGS.md](FINDINGS.md).
+
+## v3: draw your own
+
+    python -m app.draw
+
+Drag in the first box to draw one closed shape. Epicycles appear at once, and the
+SIREN trains while you watch. The slider changes the number of circles (38 matches
+the SIREN's 114 values). "Save shape as SVG" lets you render a video of your
+drawing with `python run.py <file>`. Needs Tkinter, included with the python.org
+installers (on Ubuntu: `sudo apt install python3-tk`).
