@@ -52,3 +52,40 @@ Caveats:
 ## Tests
 
     python -m pytest
+
+## v2: stress tests (first pass)
+
+    python -m experiments.stress            # takes several minutes
+    python -m experiments.stress --only gap30
+    python -m experiments.corners
+
+Median RMSE against the clean outline, 114 values each, 3 shapes x 3 seeds.
+Fourier fits here use the 57 lowest frequencies, so only coefficients are stored.
+
+| Condition | Fourier, plain least squares | Fourier, ridge | SIREN |
+|---|---|---|---|
+| clean | 0.0038 | 0.0038 | 0.0058 |
+| 30% gap | diverges | 0.107 | 0.157 |
+| 60% gap | diverges | 0.320 | 0.497 |
+| noise 0.02 | 0.0072 | 0.0084 | 0.0076 |
+| noise 0.05 | 0.0157 | 0.0135 | 0.0142 |
+| uneven sampling | diverges | 0.0066 | 0.0234 |
+
+Corners (star, clean):
+
+| Method | RMSE near corners | RMSE elsewhere | Worst point |
+|---|---|---|---|
+| epicycles (largest 38) | 0.0043 | 0.0015 | 0.0153 |
+| low-pass (57 lowest) | 0.0077 | 0.0028 | 0.0237 |
+| SIREN | 0.0118 | 0.0059 | 0.0347 |
+
+Reading these:
+
+- Plain least squares is unusable when samples are missing or very uneven. The
+  ridge (curvature) penalty fixes that and is the fair opponent.
+- Ridge Fourier is ahead on gaps and uneven sampling. Under noise the three are
+  close, and no method wins at both noise levels.
+- Both methods are told each sample's position on the original outline, including
+  the length of a gap. A real broken outline would not give this.
+- omega0 and ridge strength are tuned per condition on generated shapes.
+- Three shapes are too few for a general claim. The 100-shape run is still to do.
