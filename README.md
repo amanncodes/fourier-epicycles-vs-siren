@@ -111,3 +111,15 @@ JPL's DE421 ephemeris (installed by `requirements.txt`, no download at run time)
 Positions are projected onto the ecliptic plane and sampled evenly in time. The two
 largest circles turn 17 and 32 times: the orbits of Mars and Earth. The path does
 not close exactly (about 0.11 AU), which causes a little ringing at the ends.
+
+## v3: text to drawing
+
+    # PowerShell, once per window
+    $env:GEMINI_API_KEY="your key"
+    python -m app.text "a running horse"
+    python -m app.text "a teapot" --compare
+
+Gemini writes one closed SVG outline, saved in `shapes/generated/`, and epicycles
+draw it. The default model is `gemini-3.8-flash`; change it with `--model` or the
+`GEMINI_MODEL` variable. Free-tier prompts may be used by Google to improve its
+products. Never commit your key.
