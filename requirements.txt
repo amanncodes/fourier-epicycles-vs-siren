@@ -6,3 +6,4 @@ opencv-python>=4.9
 pytest>=8
 jplephem>=2.21
 de421>=2008.1
+google-genai>=1.0
