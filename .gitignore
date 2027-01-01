@@ -5,3 +5,4 @@ __pycache__/
 outputs/
 media/
 data/
+web/last_prompt.svg
