@@ -97,3 +97,34 @@ def fit(t, points, hidden=8, omega0=12.0, steps=4000, lr=1e-2, seed=0) -> Siren:
 def predict(model: Siren, t) -> np.ndarray:
     with torch.no_grad():
         return model(time_inputs(t)).numpy().astype(float)
+
+
+def fit_batch(ts, points, t_eval, hidden=8, omega0=12.0, steps=4000, lr=1e-2, seed=0):
+    """Train many independent SIRENs at once, much faster than one at a time.
+
+    ts: (B, n) sample times. points: (B, n, 2). Returns (B, len(t_eval), 2).
+    Every network starts from the same weights that fit() would use.
+    """
+    torch.manual_seed(seed)
+    start = Siren(hidden, omega0)
+    batch = len(ts)
+    weights = [p.detach().expand(batch, *p.shape).clone().requires_grad_() for p in start.parameters()]
+    w1, b1, w2, b2, w3, b3 = weights
+
+    def forward(x):
+        x = torch.sin(omega0 * (x @ w1.transpose(1, 2) + b1[:, None, :]))
+        x = torch.sin(omega0 * (x @ w2.transpose(1, 2) + b2[:, None, :]))
+        return x @ w3.transpose(1, 2) + b3[:, None, :]
+
+    x = torch.stack([time_inputs(t) for t in ts])
+    y = torch.as_tensor(np.asarray(points), dtype=torch.float32)
+    optim = torch.optim.Adam(weights, lr=lr)
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optim, steps, eta_min=lr / 100)
+    for _ in range(steps):
+        optim.zero_grad()
+        # Mean within each shape, summed over shapes, so the fits stay independent.
+        ((forward(x) - y) ** 2).mean(dim=(1, 2)).sum().backward()
+        optim.step()
+        schedule.step()
+    with torch.no_grad():
+        return forward(time_inputs(t_eval).expand(batch, -1, -1)).numpy().astype(float)
