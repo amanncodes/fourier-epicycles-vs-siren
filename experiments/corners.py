@@ -5,7 +5,7 @@
 import numpy as np
 import torch
 
-from src import fourier, siren
+from src import fourier, networks, siren
 from src.contour import load_outline
 
 from experiments.stress import HIDDEN, K, N, ROOT, T, VALUES
@@ -27,6 +27,9 @@ def main():
         f"low-pass ({K} lowest)": fourier.reconstruct(*fourier.lstsq_fit(T, p, K), T, K),
         "siren": siren.predict(siren.fit(T, p, HIDDEN, 12), T),
     }
+    for name, kind, cfg in (("relu", "relu", {"lr": 0.04}),
+                            ("fourier features", "fourier_features", {"sigma": 0.25})):
+        curves[name] = networks.fit_batch(kind, T[None], p[None], T, **cfg)[0]
     print("| Method | RMSE near corners | RMSE elsewhere | Worst point |\n|---|---|---|---|")
     for name, curve in curves.items():
         err = np.linalg.norm(curve - p, axis=1)
