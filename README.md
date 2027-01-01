@@ -123,3 +123,9 @@ Gemini writes one closed SVG outline, saved in `shapes/generated/`, and epicycle
 draw it. The default model is `gemini-3.8-flash`; change it with `--model` or the
 `GEMINI_MODEL` variable. Free-tier prompts may be used by Google to improve its
 products. Never commit your key.
+
+## Web demo
+
+    uvicorn web.server:app
+
+Open http://127.0.0.1:8000. Set `GEMINI_API_KEY` first to enable prompts. Do not expose it publicly without rate limits: visitors would use your quota.
