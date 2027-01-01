@@ -4,3 +4,5 @@ manim>=0.19
 svgpathtools>=1.6
 opencv-python>=4.9
 pytest>=8
+jplephem>=2.21
+de421>=2008.1
