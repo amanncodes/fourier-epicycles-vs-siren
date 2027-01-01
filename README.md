@@ -101,3 +101,13 @@ SIREN trains while you watch. The slider changes the number of circles (38 match
 the SIREN's 114 values). "Save shape as SVG" lets you render a video of your
 drawing with `python run.py <file>`. Needs Tkinter, included with the python.org
 installers (on Ubuntu: `sudo apt install python3-tk`).
+
+## v3: Mars scene
+
+    python run_mars.py                # video in outputs/mars/mars.mp4
+
+Draws the path of Mars as seen from Earth over the 32 years to January 2027, using
+JPL's DE421 ephemeris (installed by `requirements.txt`, no download at run time).
+Positions are projected onto the ecliptic plane and sampled evenly in time. The two
+largest circles turn 17 and 32 times: the orbits of Mars and Earth. The path does
+not close exactly (about 0.11 AU), which causes a little ringing at the ends.
