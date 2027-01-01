@@ -76,3 +76,24 @@ def train(points, hidden=8, omega0=8.0, steps=4000, lr=1e-2, seed=0, n_snapshots
         "snapshots": np.array(snaps),
         "snapshot_rmse": np.array(errors),
     }
+
+
+def fit(t, points, hidden=8, omega0=12.0, steps=4000, lr=1e-2, seed=0) -> Siren:
+    """Train on samples at any times t and return the model (no snapshots)."""
+    torch.manual_seed(seed)
+    x = time_inputs(t)
+    y = torch.as_tensor(points, dtype=torch.float32)
+    model = Siren(hidden, omega0)
+    optim = torch.optim.Adam(model.parameters(), lr=lr)
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optim, steps, eta_min=lr / 100)
+    for _ in range(steps):
+        optim.zero_grad()
+        ((model(x) - y) ** 2).mean().backward()
+        optim.step()
+        schedule.step()
+    return model
+
+
+def predict(model: Siren, t) -> np.ndarray:
+    with torch.no_grad():
+        return model(time_inputs(t)).numpy().astype(float)
