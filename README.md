@@ -34,19 +34,7 @@ At **114 stored numbers**, a sensibly fitted Fourier series matched or beat SIRE
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Input
-    P[Preset or SVG]
-    D[Drawing]
-    G[Text prompt → Gemini → SVG path]
-  end
-  Input --> R[Resample by arc length, centre, scale]
-  R --> F[FFT: keep the K largest circles]
-  R --> S[Train SIREN by gradient descent]
-  F --> C[Reconstruct, measure error, animate]
-  S --> C
-```
+<p align="center"><img src="docs/flow.svg" width="640" alt="Flow: your shape is prepared, then redrawn by Fourier circles and by a SIREN network, and their errors are compared"></p>
 
 On the website:
 
