@@ -31,8 +31,11 @@ h2{position:absolute;top:10px;left:14px;font-size:15px;pointer-events:none}h2 sp
 footer{justify-content:center;position:relative}footer a{color:inherit}footer img{width:24px;height:24px;border-radius:50%}
 footer label{position:absolute;left:0;display:flex;align-items:center;gap:8px;accent-color:var(--gold)}
 @media(max-width:760px){body{grid-template:auto auto 1fr 90px auto/1fr}aside{grid-row:auto}#presets{display:flex}main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}footer label{position:static}}
+dialog{margin:auto;width:min(760px,94vw);max-height:88dvh;overflow:auto;border:0;border-radius:16px;padding:22px 28px;background:var(--paper);color:var(--ink);line-height:1.55}
+dialog::backdrop{background:#0009}dialog h3{margin:16px 0 4px}dialog math{display:block math;margin:8px 0;font-size:1.15em}dialog video{width:100%;border-radius:10px}dialog button{color:var(--ink)}
+td,th{padding:2px 14px;text-align:right}
 </style></head><body>
-<header><h1>Fourier circles vs neural network</h1><div id="api" role="status"><span id="dot"></span><span id="apitext">Checking Gemini</span></div></header>
+<header><h1>Fourier circles vs neural network</h1><button id="how">How it works</button><div id="api" role="status"><span id="dot"></span><span id="apitext">Checking Gemini</span></div></header>
 <aside>
  <b>Choose a shape</b>
  <button id="draw">✏️ Draw your own</button>
@@ -46,6 +49,17 @@ footer label{position:absolute;left:0;display:flex;align-items:center;gap:8px;ac
 <div id="log" aria-live="polite"></div>
 <footer><label>Circles <input type="range" id="k" min="1" max="100" value="38"><output id="kv">38</output></label>
 Made by <a href="https://github.com/amanncodes" target="_blank" rel="noopener">amanncodes</a><img src="https://github.com/amanncodes.png?size=64" alt="" onerror="this.remove()"></footer>
+<dialog id="info"><form method="dialog"><button>Close</button></form>
+<h3>The question</h3><p>Two methods redraw the same closed outline with the same amount of storage. Which gets closer?</p>
+<h3>Fourier circles</h3><p>The outline is read as a complex number z = x + iy that changes with time t. Each term below is one circle: size |cₖ|, turning fₖ times per loop.</p>
+<math display="block"><mi>z</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>≈</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>c</mi><mi>k</mi></msub><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><msub><mi>f</mi><mi>k</mi></msub><mi>t</mi></mrow></msup></math>
+<p>A fast Fourier transform finds every cₖ directly. We keep the largest K.</p>
+<h3>Neural network (SIREN)</h3><p>A small network with sine activations learns the map from time to point by gradient descent.</p>
+<math display="block"><mi>h</mi><mo>=</mo><mi>sin</mi><mo>(</mo><mi>ω</mi><mo>(</mo><mi>W</mi><mi>x</mi><mo>+</mo><mi>b</mi><mo>)</mo><mo>)</mo><mo>,</mo><mspace width="1em"/><mi>x</mi><mo>=</mo><mo>(</mo><mi>cos</mi><mn>2</mn><mi>π</mi><mi>t</mi><mo>,</mo><mi>sin</mi><mn>2</mn><mi>π</mi><mi>t</mi><mo>)</mo></math>
+<h3>Fair budget and error</h3><p>38 circles store 38 × 3 = 114 numbers, the same as a 2-8-8-2 network. Error is the root mean squared distance, where lower is better.</p>
+<math display="block"><mi>RMSE</mi><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>N</mi></mfrac><mo>∑</mo><msup><mrow><mo>‖</mo><msub><mover><mi>p</mi><mo>^</mo></mover><mi>n</mi></msub><mo>−</mo><msub><mi>p</mi><mi>n</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup></mrow></msqrt></math>
+<h3>What we found (100 icons, median error)</h3><table><tr><th></th><th>Best Fourier fit</th><th>SIREN</th></tr><tr><td>Clean</td><td>0.0044</td><td>0.0062</td></tr><tr><td>30% missing</td><td>0.158</td><td>0.276</td></tr><tr><td>Uneven samples</td><td>0.012</td><td>0.083</td></tr></table>
+<h3>Where epicycles come from: Mars</h3><p>Seen from Earth, Mars loops backwards. Circles riding on circles describe it.</p><video src="/static/mars.mp4" controls muted preload="none"></video></dialog>
 <script>
 const $=id=>document.getElementById(id),A=$('a'),B=$('b'),notes=document.querySelectorAll('.note');
 let data=null,t=0,frame=0,drawing=false,down=false,stroke=[],job=null,curve=[],err=0;
@@ -59,7 +73,7 @@ async function health(){let h={ok:false,detail:'Demo server is not responding'};
 async function fit(body){
  const mine=job=new AbortController();note('Preparing your shape','Waiting to train',true);
  try{const r=await fetch('/api/fit',{method:'POST',signal:mine.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok)throw Error('The server did not accept that input (HTTP '+r.status+')');
+  if(!r.ok)throw Error((await r.json()).detail?.toString()||'HTTP '+r.status);
   const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';
   for(;;){const{value,done}=await reader.read();if(mine!==job)return;if(done)break;
    const lines=(buf+value).split('\n');buf=lines.pop();
@@ -94,6 +108,7 @@ $('ask').onsubmit=e=>{e.preventDefault();const p=$('prompt').value.trim();if(p){
 for(const name of['heart','star','fish','cat','moon']){const b=document.createElement('button');b.textContent=name;$('presets').append(b);
  fetch(`/presets/${name}.svg`).then(r=>r.text()).then(x=>{const s=new DOMParser().parseFromString(x,'image/svg+xml').documentElement;s.querySelector('path').removeAttribute('stroke');b.prepend(s)});
  b.onclick=()=>{reset(b);fit({preset:name})}}
+$('how').onclick=()=>$('info').showModal();$('info').onclose=()=>$('info').querySelector('video').pause();
 $('k').oninput=()=>{$('kv').textContent=$('k').value;compute()};
 note('Choose a shape on the left to begin');log('Waiting for you to choose a shape');health();setInterval(health,60000);tick();
 </script></body></html>
