@@ -1,0 +1,6 @@
+numpy
+svgpathtools
+opencv-python-headless
+fastapi
+uvicorn
+google-genai
